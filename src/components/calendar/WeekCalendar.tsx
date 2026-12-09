@@ -28,12 +28,24 @@ export default function WeekCalendar({
   }, []);
   const listRef = useRef<FlatList<(typeof weeks)[number]>>(null);
 
+  const selectedWeekIndex = useMemo(
+    () =>
+      weeks.findIndex((weekDays) =>
+        weekDays.some((day) => day.fullDate === selectedDate),
+      ),
+    [weeks, selectedDate],
+  );
+
+  // 初回表示時は選択中の日付（通常は今日）を含む週から表示する
+  // 見つからない場合は今日の週（weeksの中央）を表示する
+  const todayWeekIndex = Math.floor(weeks.length / 2);
+  const initialIndex =
+    selectedWeekIndex === -1 ? todayWeekIndex : selectedWeekIndex;
+
   useEffect(() => {
     if (calendarWidth === 0) return;
 
-    const weekIndex = weeks.findIndex((weekDays) =>
-      weekDays.some((day) => day.fullDate === selectedDate),
-    );
+    const weekIndex = selectedWeekIndex;
 
     if (weekIndex === -1) return;
 
@@ -41,7 +53,7 @@ export default function WeekCalendar({
       index: weekIndex,
       animated: true,
     });
-  }, [selectedDate, calendarWidth, weeks, todayResetRequest]);
+  }, [selectedWeekIndex, calendarWidth, todayResetRequest]);
 
   return (
     <View
@@ -54,7 +66,7 @@ export default function WeekCalendar({
           data={weeks}
           horizontal
           pagingEnabled
-          initialScrollIndex={1}
+          initialScrollIndex={initialIndex}
           showsHorizontalScrollIndicator={false}
           keyExtractor={(_, index) => String(index)}
           getItemLayout={(_, index) => ({
